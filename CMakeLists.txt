@@ -5,12 +5,11 @@ add_subdirectory(JUCE)
 
 juce_add_console_app(DigitalSynth PRODUCT_NAME "DigitalSynth")
 
-file(GLOB_RECURSE DIGITAL_SYNTH_SOURCES CONFIGURE_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
+target_sources(DigitalSynth PRIVATE
+    src/Main.cpp
+    src/AudioSource/MidiManager.cpp
+    src/AudioSource/SynthAudioSource.cpp
 )
-
-target_sources(DigitalSynth PRIVATE ${DIGITAL_SYNTH_SOURCES})
 
 target_link_libraries(DigitalSynth PRIVATE
     juce::juce_audio_basics
@@ -29,7 +28,6 @@ target_compile_definitions(DigitalSynth PRIVATE
     JUCE_USE_CURL=0
     JUCE_ALSA=1
     JUCE_PULSEAUDIO=0
+    JUCE_USE_X11=0
+    JUCE_USE_WAYLAND=0
 )
-
-# Se você ainda estiver usando o JuceHeader, mantenha esta linha:
-# juce_generate_juce_header(DigitalSynth)
