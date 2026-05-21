@@ -26,34 +26,42 @@ void SynthAudioSource::audioDeviceIOCallbackWithContext(
   //Generates the audio
   for(int i = 0; i < numSamples; i++){
     float currentSample = 0.0f;
-    if(shouldEmmitSound){
+
+    float currentEnvelopeFactor = getNextEnvelopeSample();
+
+    //Only emmits sound if the synth is playing something  
+    if(envelopeState != EnvelopeState::Idle){
+
+      float rawOscillator = 0.0f;
 
       if(this->waveform == WaveformType::Sine){
         //Set the current value of output
-        currentSample = 0.15f * (float) std::sin(currentPhase * 2 * M_PI);
+        rawOscillator = (float) std::sin(currentPhase * 2 * M_PI);
       }
       else if(this->waveform == WaveformType::Square){
-        if(currentPhase > 0.5f) currentSample = 0.15f;
-        else{currentSample = -0.15f;}
+        if(currentPhase > 0.5f) rawOscillator = 1.0f;
+        else{rawOscillator = -1.0f;}
       }
       else if(this->waveform == WaveformType::Sawtooth){
-        currentSample = 0.15f * (float)((currentPhase * 2.0f) - 1.0f);
+        rawOscillator = (float)((currentPhase * 2.0f) - 1.0f);
       }
       else if(this->waveform == WaveformType::Triangle){
-        if(currentPhase < 0.5f){currentSample = 0.15f * (float)((currentPhase * 4.0f) - 1.0f);}
-        else{currentSample = 0.15f* (float)(3.0f - (currentPhase * 4.0f) );}
+        if(currentPhase < 0.5f){rawOscillator = (float)((currentPhase * 4.0f) - 1.0f);}
+        else{rawOscillator = (float)(3.0f - (currentPhase * 4.0f) );}
       }
       else if(this->waveform == WaveformType::WhiteNoise){
-        float randomNoise = (randomGenerator.nextFloat() * 2.0f) - 1.0f;
-        currentSample = 0.15f * randomNoise;
+        rawOscillator = (randomGenerator.nextFloat() * 2.0f) - 1.0f;
       }
+      
+      //Multiplies the raw wave by our fixed volume (0.2f) AND envelope
+      currentSample = rawOscillator * 0.2f * currentEnvelopeFactor; 
     }
+
     for(int j = 0; j < numOutputChannels; j++){
       outputChannelData[j][i] = currentSample;
     }
 
     currentPhase += phaseIncrement;
-
     //Control the output maximum value
     if (currentPhase >= 1.0) {
       currentPhase -= 1.0;
@@ -63,8 +71,18 @@ void SynthAudioSource::audioDeviceIOCallbackWithContext(
 
 void SynthAudioSource::audioDeviceAboutToStart (juce::AudioIODevice* device){
   this->sampleRate = device->getCurrentSampleRate();
-  //Sets pitch to A = 432.0Hz
-  phaseIncrement = 432.0f / sampleRate;
+
+  phaseIncrement = 440.0f / sampleRate; //Default pitch
+
+  // Calculate how much to change per sample to finish the ramp in X seconds
+    // Attack climbs from 0.0 to 1.0
+    attackRate = 1.0f / (attackTime * sampleRate);
+    
+    // Decay falls from 1.0 down to the sustainLevel
+    decayRate = (1.0f - sustainLevel) / (decayTime * sampleRate);
+    
+    // Release falls from whatever the current level is down to 0.0
+    releaseRate = sustainLevel / (releaseTime * sampleRate);
 }
 
 void SynthAudioSource::audioDeviceStopped(){}
@@ -75,20 +93,20 @@ void SynthAudioSource::processMidi(juce::MidiBuffer& midiMessages){
 
     //Sets the current frequency depending on the pressed MIDI note
     if(message.isNoteOn()){
-      this->shouldEmmitSound = true;
       int noteNumber = message.getNoteNumber();
       float targetFrequency = (float) juce::MidiMessage::getMidiNoteInHertz(noteNumber);
 
       phaseIncrement = targetFrequency / sampleRate;
+
+    // Start the Attack phase
+    envelopeState = EnvelopeState::Attack;
     }
 
     //No note pressed: mutes the sound instantly
     else if(message.isNoteOff()){
-      this->shouldEmmitSound = false;
+      envelopeState = EnvelopeState::Release;
     }
   }
-
-
 }
 
 
@@ -96,3 +114,28 @@ void SynthAudioSource::setCollector(juce::MidiMessageCollector* collector){
   if(collector == nullptr) return;
   this->collectorToFeed = collector;
 };
+
+float SynthAudioSource::getNextEnvelopeSample(){
+  if(envelopeState == EnvelopeState::Attack){
+    envelopeLevel += attackRate;
+    if(envelopeLevel >= 1.0f){
+      envelopeLevel = 1.0f;
+      envelopeState = EnvelopeState::Decay;
+    }
+  }else if(envelopeState == EnvelopeState::Decay){
+    envelopeLevel -= decayRate;
+    if(envelopeLevel <= sustainLevel){
+      envelopeLevel = sustainLevel;
+      envelopeState = EnvelopeState::Sustain;
+    }
+  //Sustain does nothing to the math, just holds the wave amplitude
+  }else if(envelopeState == EnvelopeState::Release){
+    envelopeLevel -= releaseRate;
+    if(envelopeLevel <= 0.0f){
+      envelopeLevel = 0.0f;
+      envelopeState = EnvelopeState::Idle;
+    }
+  }
+  
+  return envelopeLevel;
+}
