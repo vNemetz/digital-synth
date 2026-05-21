@@ -20,12 +20,18 @@ private:
 	double currentPhase = 0.0f;
   double phaseIncrement = 0.0f;
 	WaveformType waveform = WaveformType::Sine;
+	double sampleRate = 0.0f;
+	bool shouldEmmitSound = false; 
+	juce::MidiMessageCollector *collectorToFeed = nullptr;
+
 
 	juce::Random randomGenerator;
+
+	void processMidi(juce::MidiBuffer& midiMessages);
 	
 public: 
 
-	SynthAudioSource(WaveformType waveform);
+	SynthAudioSource(WaveformType waveform, juce::MidiMessageCollector* collector);
 	void audioDeviceIOCallbackWithContext (
     const float* const* inputChannelData,
 		int numInputChannels,
@@ -36,5 +42,7 @@ public:
 
 	void audioDeviceAboutToStart (juce::AudioIODevice* device) override;
 	void audioDeviceStopped() override;
+	void setCollector(juce::MidiMessageCollector* collector);
+
 
 };

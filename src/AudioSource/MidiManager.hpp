@@ -8,10 +8,12 @@ private:
 
 public:
   // Construtor e Destrutor padrão
-  MidiManager() = default;
+  MidiManager(juce::MidiMessageCollector* collector) = default;
   ~MidiManager();
 
   bool openDevice(int index);
+
+  void setCollector(juce::MidiMessageCollector* collector);
 
   void handleIncomingMidiMessage(juce::MidiInput *source,
                                  const juce::MidiMessage &message) override;

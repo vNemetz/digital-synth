@@ -5,9 +5,15 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <AudioSource/SynthAudioSource.hpp>
+#include <AudioSource/MidiManager.hpp>
 
 int main(int argc, char *argv[])
 {
+
+	juce::MidiMessageCollector midiMessageCollector;
+
+	MidiManager midiManager(&midiMessageCollector);
+
 	int waveform = 0;
 	std::cout << "Select waveform (0=Sine, 1=Square, 2=Sawtooth, 3=Triangle, 4=White Noise): ";
 	std::cin >> waveform;
@@ -20,7 +26,7 @@ int main(int argc, char *argv[])
 	else if (waveform == 3) wave = WaveformType::Triangle;
 	else 										wave = WaveformType::WhiteNoise;
 	juce::AudioDeviceManager audioDeviceManager;
-	SynthAudioSource synthEngine(wave);
+	SynthAudioSource synthEngine(wave, &midiMessageCollector);
 
 	audioDeviceManager.initialiseWithDefaultDevices(0, 2);
 	audioDeviceManager.addAudioCallback(&synthEngine);
