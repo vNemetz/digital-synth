@@ -26,7 +26,7 @@ private:
 	
 public: 
 
-	SynthAudioSource(WaveformType waveform, juce::MidiMessageCollector* collector);
+	SynthAudioSource(WaveformType wave1, WaveformType wave2, juce::MidiMessageCollector* collector);
 	~SynthAudioSource() override = default;
 
 	void audioDeviceIOCallbackWithContext (

@@ -4,65 +4,90 @@
 #include <juce_core/juce_core.h>
 #include <juce_events/juce_events.h>
 
-#include <AudioSource/MidiManager.hpp>
-#include <AudioSource/SynthAudioSource.hpp>
+#include <iostream>
 
-int main(int argc, char *argv[]) {
+#include "AudioSource/MidiManager.hpp"
+#include "AudioSource/SynthAudioSource.hpp"
 
-  juce::MidiMessageCollector midiMessageCollector;
+int main(int argc, char *argv[])
+{
+	// 1. Initialize MIDI Handlers
+	juce::MidiMessageCollector midiMessageCollector;
+	MidiManager midiManager(&midiMessageCollector);
 
-  MidiManager midiManager(&midiMessageCollector);
+	// --- Waveform 1 Selection ---
+	int waveInput1 = 0;
+	std::cout << "Select Oscillator 1 (0=Sine, 1=Square, 2=Sawtooth, 3=Triangle): ";
+	std::cin >> waveInput1;
 
-  int waveform = 0;
-  std::cout << "Select waveform (0=Sine, 1=Square, 2=Sawtooth, 3=Triangle, "
-               "4=White Noise): ";
-  std::cin >> waveform;
-  std::cin.ignore();
+	WaveformType wave1;
+	if (waveInput1 == 0)
+		wave1 = WaveformType::Sine;
+	else if (waveInput1 == 1)
+		wave1 = WaveformType::Square;
+	else if (waveInput1 == 2)
+		wave1 = WaveformType::Sawtooth;
+	else
+		wave1 = WaveformType::Triangle;
 
-  WaveformType wave;
-  // --- NOVO BLOCO: INICIALIZAÇÃO MIDI INTELIGENTE ---
-  auto availableMidiDevices = juce::MidiInput::getAvailableDevices();
+	// --- Waveform 2 Selection ---
+	int waveInput2 = 0;
+	std::cout << "Select Oscillator 2 (0=Sine, 1=Square, 2=Sawtooth, 3=Triangle): ";
+	std::cin >> waveInput2;
+	std::cin.ignore();
 
-  if (availableMidiDevices.isEmpty()) {
-    std::cout << "Aviso: Nenhum teclado MIDI USB detectado!" << std::endl;
-  } else {
-    std::cout << "Dispositivos MIDI detectados:" << std::endl;
-    int targetDeviceIndex = 0; // Fallback seguro
+	WaveformType wave2;
+	if (waveInput2 == 0)
+		wave2 = WaveformType::Sine;
+	else if (waveInput2 == 1)
+		wave2 = WaveformType::Square;
+	else if (waveInput2 == 2)
+		wave2 = WaveformType::Sawtooth;
+	else
+		wave2 = WaveformType::Triangle;
 
-    for (int i = 0; i < availableMidiDevices.size(); ++i) {
-      std::cout << "  [" << i << "] " << availableMidiDevices[i].name
-                << std::endl;
+	// 3. Intelligent MIDI Hardware Initialization
+	auto availableMidiDevices = juce::MidiInput::getAvailableDevices();
 
-      // Procura o primeiro dispositivo que NÃO seja o "Midi Through" virtual
-      if (!availableMidiDevices[i].name.containsIgnoreCase("Through")) {
-        targetDeviceIndex = i;
-        break; // Achou o hardware real, pode parar a busca!
-      }
-    }
+	if (availableMidiDevices.isEmpty())
+	{
+		std::cout << "Warning: No USB MIDI keyboard detected!" << std::endl;
+	}
+	else
+	{
+		std::cout << "MIDI Devices detected:" << std::endl;
+		int targetDeviceIndex = 0; // Safe fallback
 
-    // Abre a porta do hardware físico
-    midiManager.openDevice(targetDeviceIndex);
-  }
-  if (waveform == 0)
-    wave = WaveformType::Sine;
-  else if (waveform == 1)
-    wave = WaveformType::Square;
-  else if (waveform == 2)
-    wave = WaveformType::Sawtooth;
-  else if (waveform == 3)
-    wave = WaveformType::Triangle;
-  else
-    wave = WaveformType::WhiteNoise;
-  juce::AudioDeviceManager audioDeviceManager;
-  SynthAudioSource synthEngine(wave, &midiMessageCollector);
+		for (int i = 0; i < availableMidiDevices.size(); ++i)
+		{
+			std::cout << "  [" << i << "] " << availableMidiDevices[i].name << std::endl;
 
-  audioDeviceManager.initialiseWithDefaultDevices(0, 2);
-  audioDeviceManager.addAudioCallback(&synthEngine);
+			// Look for the first device that is NOT the virtual "Midi Through"
+			if (!availableMidiDevices[i].name.containsIgnoreCase("Through"))
+			{
+				targetDeviceIndex = i;
+				break; // Found the real hardware!
+			}
+		}
+		// Open the physical hardware port
+		midiManager.openDevice(targetDeviceIndex);
+	}
 
-  std::cout << "Playing... press Enter to stop." << std::endl;
-  std::cin.get();
+	// 4. Start the Audio Engine
+	juce::AudioDeviceManager audioDeviceManager;
 
-  audioDeviceManager.removeAudioCallback(&synthEngine);
+	// Instantiate your newly refactored Band Manager
+	SynthAudioSource synthEngine(wave1, wave2, &midiMessageCollector);
 
-  return 0;
+	// Initialize with 0 input channels and 2 output channels (Stereo)
+	audioDeviceManager.initialiseWithDefaultDevices(0, 2);
+	audioDeviceManager.addAudioCallback(&synthEngine);
+
+	std::cout << "Polyphonic Synth is running! Play some chords... Press Enter to stop." << std::endl;
+	std::cin.get();
+
+	// 5. Safe Shutdown
+	audioDeviceManager.removeAudioCallback(&synthEngine);
+
+	return 0;
 }

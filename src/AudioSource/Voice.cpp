@@ -8,6 +8,12 @@ void Voice::setSampleRate(double newSampleRate){
   ampEnvelope.setSampleRate(newSampleRate);
 }
 
+void Voice::setOscillatorsWaveforms(WaveformType wave1, WaveformType wave2){
+  osc1.waveform = wave1;
+  osc2.waveform = wave2;
+}
+
+
 void Voice::triggerNoteOn(int midiNoteNumber){
     this->currentMidiNote = midiNoteNumber;
     this->isActive = true;

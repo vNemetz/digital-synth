@@ -52,4 +52,6 @@ public:
   bool getIsActive(){return this->isActive;}
   int getCurrentMidiNote(){return this->currentMidiNote;}
 
+  void setOscillatorsWaveforms(WaveformType wave1, WaveformType wave2);
+
 };
