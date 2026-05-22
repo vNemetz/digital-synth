@@ -1,8 +1,26 @@
 #pragma once
 
-#include <juce_core/juce_core.h>
-#include <AudioManipulation/AdsrEnvelope.hpp>
 #include <cmath>
+#include <juce_core/juce_core.h>
+
+#include <AudioManipulation/AdsrEnvelope.hpp>
+#include <AudioManipulation/StateVariableFilter.hpp>
+
+
+struct SineTable {
+    static constexpr int TABLE_SIZE = 1024;
+    float table[TABLE_SIZE];
+
+    SineTable() {
+        // Calculate the sine wave ONCE at startup
+        for (int i = 0; i < TABLE_SIZE; ++i) {
+            table[i] = std::sin(2.0f * (float)M_PI * (float)i / (float)TABLE_SIZE);
+        }
+    }
+};
+
+// This instantiates the table once globally when the application loads
+static const SineTable gSineTable;
 
 enum class WaveformType {
     Sine,
@@ -27,7 +45,13 @@ private:
   Oscillator osc2;
 
   AdsrEnvelope ampEnvelope;
+
+  StateVariableFilter lowPassFilter;
   AdsrEnvelope filterEnvelope;
+
+  float baseCutoff = 200.0f;      // The resting frequency of the LPF
+  float filterEnvDepth = 5000.0f; // How many Hz the envelope adds during Attack
+  float filterResonance = 0.7f;
 
   double sampleRate = 0.0;
 
