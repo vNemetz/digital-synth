@@ -77,5 +77,7 @@ public:
   int getCurrentMidiNote(){return this->currentMidiNote;}
 
   void setOscillatorsWaveforms(WaveformType wave1, WaveformType wave2);
-
+  void setAmplitudeEnvelopeParams(float attack, float decay, float sustain, float release);
+  void setFilterEnvelopeParams(float attack, float decay, float sustain, float release);
+  void setLowPassFilterParams(float baseCutoff, float envDepth, float resonance);
 };

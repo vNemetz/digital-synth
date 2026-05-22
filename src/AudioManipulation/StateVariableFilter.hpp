@@ -19,6 +19,12 @@ struct StateVariableFilter {
   float filterEnvDepth = 5000.0f; // How many Hz the envelope adds during Attack
   float filterResonance = 0.7f;
 
+	void setParams(float _baseCutoff, float _envDepth, float _resonance){
+		this->baseCutoff = _baseCutoff;
+		this->filterEnvDepth = _envDepth;
+		this->filterResonance = _resonance;
+	}
+
   float process(float input, float cutoff, double sampleRate) {
 		// 1. Safety limits: We must keep the cutoff below 1/6th of the sample rate 
 		// to keep the math stable without using the expensive sine function.

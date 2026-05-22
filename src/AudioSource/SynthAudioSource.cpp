@@ -99,3 +99,21 @@ void SynthAudioSource::setCollector(juce::MidiMessageCollector* collector){
   if(collector == nullptr) return;
   this->collectorToFeed = collector;
 };
+
+void SynthAudioSource::setAmplitudeEnvParams( float attack, float decay, float sustain, float release){
+   for (int i = 0; i < NUM_VOICES; ++i) {
+    voices[i].setAmplitudeEnvelopeParams(attack, decay, sustain, release);
+   }
+};
+
+void SynthAudioSource::setFilterEnvParams(float attack, float decay, float sustain, float release){
+  for (int i = 0; i < NUM_VOICES; ++i) {
+    voices[i].setFilterEnvelopeParams(attack, decay, sustain, release);
+  }
+}
+
+void SynthAudioSource::setLpfParams(float baseCutoff, float envDepth, float resonance){
+  for (int i = 0; i < NUM_VOICES; ++i) {
+    voices[i].setLowPassFilterParams(baseCutoff, envDepth, resonance);
+  }
+}

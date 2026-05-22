@@ -15,6 +15,18 @@ void Voice::setOscillatorsWaveforms(WaveformType wave1, WaveformType wave2){
   osc2.waveform = wave2;
 }
 
+void Voice::setAmplitudeEnvelopeParams(float attack, float decay, float sustain, float release){
+  ampEnvelope.setParams(attack, decay, sustain, release);
+};
+
+void Voice::setFilterEnvelopeParams(float attack, float decay, float sustain, float release){
+    filterEnvelope.setParams(attack, decay, sustain, release);
+}
+
+void Voice::setLowPassFilterParams(float baseCutoff, float envDepth, float resonance){
+  lowPassFilter.setParams(baseCutoff, envDepth, resonance);
+}
+
 
 void Voice::triggerNoteOn(int midiNoteNumber){
     this->currentMidiNote = midiNoteNumber;
