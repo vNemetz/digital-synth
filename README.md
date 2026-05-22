@@ -96,14 +96,14 @@ Because Nix injects absolute `/nix/store/` paths into the binaries, you must pat
 nix shell nixpkgs#patchelf
 
 # Inside your build directory:
-patchelf --set-interpreter /lib/ld-linux-aarch64.so.1 DigitalSynth_artefacts/Release/DigitalSynth
-patchelf --remove-rpath DigitalSynth_artefacts/Release/DigitalSynth
+patchelf --set-interpreter /lib/ld-linux-aarch64.so.1 DigitalSynth_artefacts/DigitalSynth
+patchelf --remove-rpath DigitalSynth_artefacts/DigitalSynth
 ```
 
 1. **Transfer via SSH:**
 
 ```bash
-scp DigitalSynth_artefacts/Release/DigitalSynth pi@<RASPBERRY_IP>:~/
+scp DigitalSynth_artefacts/DigitalSynth pi@<RASPBERRY_IP>:~/
 ```
 
 ## Run

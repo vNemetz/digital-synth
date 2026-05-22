@@ -9,6 +9,8 @@ target_sources(DigitalSynth PRIVATE
     src/Main.cpp
     src/AudioSource/MidiManager.cpp
     src/AudioSource/SynthAudioSource.cpp
+    src/AudioSource/Voice.cpp
+    src/AudioManipulation/AdsrEnvelope.cpp
 )
 
 target_link_libraries(DigitalSynth PRIVATE

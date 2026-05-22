@@ -18,7 +18,7 @@
         nativeBuildInputs = with pkgs; [
           cmake
           pkg-config
-
+          patchelf
           # Dependências gráficas necessárias para compilar o 'juceaide' no host
           xorg.libX11
           xorg.libXext
