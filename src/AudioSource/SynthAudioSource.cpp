@@ -1,8 +1,11 @@
 #include "AudioSource/SynthAudioSource.hpp"
 #include <cmath>
 
-SynthAudioSource::SynthAudioSource(WaveformType waveform, juce::MidiMessageCollector* collector){
+SynthAudioSource::SynthAudioSource(WaveformType wave1, WaveformType wave2, juce::MidiMessageCollector* collector){
   setCollector(collector);
+  for (int i = 0; i < NUM_VOICES; ++i) {
+      voices[i].setOscillatorsWaveforms(wave1, wave2); 
+  }
 }
 
 void SynthAudioSource::audioDeviceIOCallbackWithContext(
