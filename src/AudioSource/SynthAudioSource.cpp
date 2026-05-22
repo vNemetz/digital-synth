@@ -59,15 +59,23 @@ for (const juce::MidiMessageMetadata& metadata : midiMessages) {
 
     if (message.isNoteOn()) {
       int noteNumber = message.getNoteNumber();
+      bool voiceAllocated = false;
       
       //Find a free voice
       for (int i = 0; i < NUM_VOICES; i++) {
         if (!voices[i].getIsActive()) { 
-          
-          // Found a sleeping voice. Wake it up and give it the note.
           voices[i].triggerNoteOn(noteNumber);
+          bool voiceAllocated = false;
           break; // Stop searching so we don't trigger all 4 voices at once.
         }
+      }
+
+      if(!voiceAllocated){
+        //Steal a note
+        voices[nextVoiceToSteal].triggerNoteOn(noteNumber);
+
+        nextVoiceToSteal++;
+        if(nextVoiceToSteal >= NUM_VOICES){ nextVoiceToSteal = 0;}
       }
     }
     else if (message.isNoteOff()) {
@@ -75,13 +83,8 @@ for (const juce::MidiMessageMetadata& metadata : midiMessages) {
 
       //Find the busy voice
       for (int i = 0; i < NUM_VOICES; i++) {
-
-        // Find the specific voice that is currently playing this exact key
         if (voices[i].getCurrentMidiNote() == noteNumber) { 
-          
-          // Tell it to start its Release phase
           voices[i].triggerNoteOff();
-          break; // Stop searching
         }
       }
     }

@@ -15,6 +15,9 @@ private:
 	static constexpr int NUM_VOICES = 4;
   Voice voices[NUM_VOICES];
 
+	//The note that will be removed if we play a 5th note while 4 are already ringing
+	int nextVoiceToSteal = 0;
+
 	double sampleRate = 0.0f;
 
 	juce::MidiMessageCollector *collectorToFeed = nullptr;
