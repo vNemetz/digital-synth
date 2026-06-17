@@ -1,13 +1,19 @@
 #include "AudioManipulation/AdsrEnvelope.hpp"
+#include <algorithm>
+
+namespace {
+constexpr float MIN_TIME_SECONDS = 0.001f;
+}
 
 AdsrEnvelope::AdsrEnvelope(float _attack, float _decay, float _sustain, float _release):
 attackTime(_attack), decayTime(_decay), sustainLevel(_sustain), releaseTime(_release){}
 
 void AdsrEnvelope::setParams(float _attack, float _decay, float _sustain, float _release){
-    this->attackTime = _attack;
-    this->decayTime = _decay;
-    this->sustainLevel = _sustain;
-    this->releaseTime = _release;
+    this->attackTime = std::max(_attack, MIN_TIME_SECONDS);
+    this->decayTime = std::max(_decay, MIN_TIME_SECONDS);
+    this->sustainLevel = std::clamp(_sustain, 0.0f, 1.0f);
+    this->releaseTime = std::max(_release, MIN_TIME_SECONDS);
+    calculateRates();
 }
 
 void AdsrEnvelope::setSampleRate(double newSampleRate){
@@ -17,15 +23,18 @@ void AdsrEnvelope::setSampleRate(double newSampleRate){
 
 void AdsrEnvelope::calculateRates(){
   if (this->sampleRate > 0.0) {
-    attackRate = 1.0f / (attackTime * sampleRate);
-    decayRate = (1.0f - sustainLevel) / (decayTime * sampleRate);
-    releaseRate = sustainLevel / (releaseTime * sampleRate);
+    attackRate = 1.0f / (std::max(attackTime, MIN_TIME_SECONDS) * (float)sampleRate);
+    decayRate = (1.0f - sustainLevel) / (std::max(decayTime, MIN_TIME_SECONDS) * (float)sampleRate);
+    releaseTimeInSamples = std::max(releaseTime, MIN_TIME_SECONDS) * (float)sampleRate;
   }
 }
 
 void AdsrEnvelope::triggerNoteOn(){this->envelopeState = EnvelopeState::Attack;}
 
-void AdsrEnvelope::triggerNoteOff(){this->envelopeState = EnvelopeState::Release;}
+void AdsrEnvelope::triggerNoteOff(){
+    releaseRate = envelopeLevel / releaseTimeInSamples;
+    this->envelopeState = EnvelopeState::Release;
+}
 
 float AdsrEnvelope::getNextFactor() {
     if (envelopeState == EnvelopeState::Attack) {
@@ -47,7 +56,7 @@ float AdsrEnvelope::getNextFactor() {
     }
     else if (envelopeState == EnvelopeState::Release) {
         envelopeLevel -= releaseRate;
-        if (envelopeLevel <= 0.0f) {
+        if (envelopeLevel <= 0.00001f) {
             envelopeLevel = 0.0f;
             envelopeState = EnvelopeState::Idle;
         }
