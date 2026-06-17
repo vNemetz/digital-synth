@@ -11,6 +11,7 @@ target_sources(DigitalSynth PRIVATE
     src/AudioSource/SynthAudioSource.cpp
     src/AudioSource/Voice.cpp
     src/AudioManipulation/AdsrEnvelope.cpp
+    src/Control/OscController.cpp
 )
 
 target_link_libraries(DigitalSynth PRIVATE
@@ -19,6 +20,7 @@ target_link_libraries(DigitalSynth PRIVATE
     juce::juce_audio_processors
     juce::juce_core
     juce::juce_events
+    juce::juce_osc
 )
 
 target_include_directories(DigitalSynth PRIVATE

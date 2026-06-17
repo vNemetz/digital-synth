@@ -6,9 +6,20 @@
 
 #include <iostream>
 #include <limits> // Added for safer cin.ignore()
+#include <cstdlib>
 
 #include "AudioSource/MidiManager.hpp"
 #include "AudioSource/SynthAudioSource.hpp"
+#include "Control/OscController.hpp"
+
+namespace {
+WaveformType waveFromIndex(int input) {
+	if (input == 1) return WaveformType::Square;
+	if (input == 2) return WaveformType::Sawtooth;
+	if (input == 3) return WaveformType::Triangle;
+	return WaveformType::Sine;
+}
+}
 
 int main(int argc, char *argv[])
 {
@@ -16,59 +27,8 @@ int main(int argc, char *argv[])
 	juce::MidiMessageCollector midiMessageCollector;
 	MidiManager midiManager(&midiMessageCollector);
 
-	// --- Waveform 1 Selection ---
-	int waveInput1 = 0;
-	std::cout << "Select Oscillator 1 (0=Sine, 1=Square, 2=Sawtooth, 3=Triangle): ";
-	std::cin >> waveInput1;
-
-	WaveformType wave1;
-	if (waveInput1 == 0)
-		wave1 = WaveformType::Sine;
-	else if (waveInput1 == 1)
-		wave1 = WaveformType::Square;
-	else if (waveInput1 == 2)
-		wave1 = WaveformType::Sawtooth;
-	else
-		wave1 = WaveformType::Triangle;
-
-	// --- Waveform 2 Selection ---
-	int waveInput2 = 0;
-	std::cout << "Select Oscillator 2 (0=Sine, 1=Square, 2=Sawtooth, 3=Triangle): ";
-	std::cin >> waveInput2;
-
-	WaveformType wave2;
-	if (waveInput2 == 0)
-		wave2 = WaveformType::Sine;
-	else if (waveInput2 == 1)
-		wave2 = WaveformType::Square;
-	else if (waveInput2 == 2)
-		wave2 = WaveformType::Sawtooth;
-	else
-		wave2 = WaveformType::Triangle;
-
-	// --- Amplitude Envelope Selection ---
-	float aA, aD, aS, aR;
-	std::cout << "\n--- Amplitude Envelope ---\n";
-	std::cout << "Enter Attack, Decay, Sustain, Release separated by spaces\n";
-	std::cout << "(Example: 0.01 0.2 0.8 0.5): ";
-	std::cin >> aA >> aD >> aS >> aR;
-
-	// --- Filter Envelope Selection ---
-	float fA, fD, fS, fR;
-	std::cout << "\n--- Filter Envelope ---\n";
-	std::cout << "Enter Attack, Decay, Sustain, Release separated by spaces\n";
-	std::cout << "(Example: 0.1 0.5 0.1 1.0): ";
-	std::cin >> fA >> fD >> fS >> fR;
-
-	// --- Low-Pass Filter Selection ---
-	float cutoff, envDepth, resonance;
-	std::cout << "\n--- Low-Pass Filter ---\n";
-	std::cout << "Enter Base Cutoff (Hz), Env Depth (Hz), and Resonance (0.0-0.99)\n";
-	std::cout << "(Example: 150 6000 0.8): ";
-	std::cin >> cutoff >> envDepth >> resonance;
-
-	// Clear the newline character left in the buffer so std::cin.get() at the end works correctly
-	std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+	WaveformType wave1 = waveFromIndex(argc > 1 ? std::atoi(argv[1]) : 0);
+	WaveformType wave2 = wave1;
 
 	// 3. Intelligent MIDI Hardware Initialization
 	auto availableMidiDevices = juce::MidiInput::getAvailableDevices();
@@ -104,15 +64,19 @@ int main(int argc, char *argv[])
 	SynthAudioSource synthEngine(wave1, wave2, &midiMessageCollector);
 
 	// Apply all the newly gathered parameters to the synth engine!
-	synthEngine.setAmplitudeEnvParams(aA, aD, aS, aR);
-	synthEngine.setFilterEnvParams(fA, fD, fS, fR);
-	synthEngine.setLpfParams(cutoff, envDepth, resonance);
+	synthEngine.setMasterVolume(0.8f);
+	synthEngine.setAmplitudeEnvParams(0.05f, 0.2f, 0.65f, 0.4f);
+	synthEngine.setFilterEnvParams(0.1f, 0.5f, 0.1f, 1.0f);
+	synthEngine.setLpfParams(1200.0f, 5000.0f, 0.3f);
+
+	OscController oscController(synthEngine, midiMessageCollector);
+	oscController.start();
 
 	// Initialize with 0 input channels and 2 output channels (Stereo)
 	audioDeviceManager.initialiseWithDefaultDevices(0, 2);
 	audioDeviceManager.addAudioCallback(&synthEngine);
 
-	std::cout << "\nPolyphonic Synth is running! Play some chords... Press Enter to stop." << std::endl;
+	std::cout << "\nPolyphonic Synth is running. MIDI and OSC are enabled. Press Enter to stop." << std::endl;
 	std::cin.get();
 
 	// 5. Safe Shutdown
