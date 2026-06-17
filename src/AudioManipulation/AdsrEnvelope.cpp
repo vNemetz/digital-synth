@@ -3,6 +3,13 @@
 AdsrEnvelope::AdsrEnvelope(float _attack, float _decay, float _sustain, float _release):
 attackTime(_attack), decayTime(_decay), sustainLevel(_sustain), releaseTime(_release){}
 
+void AdsrEnvelope::setParams(float _attack, float _decay, float _sustain, float _release){
+    this->attackTime = _attack;
+    this->decayTime = _decay;
+    this->sustainLevel = _sustain;
+    this->releaseTime = _release;
+}
+
 void AdsrEnvelope::setSampleRate(double newSampleRate){
   this->sampleRate = newSampleRate;
   calculateRates();

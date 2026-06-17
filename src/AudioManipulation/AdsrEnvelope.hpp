@@ -29,6 +29,7 @@ public:
   AdsrEnvelope(float attack, float decay, float sustain, float release);
   ~AdsrEnvelope() = default;
 
+  void setParams(float attack, float decay, float sustain, float release);
   void setSampleRate(double newSampleRate);
 
   EnvelopeState getCurrentState() const { return envelopeState; }

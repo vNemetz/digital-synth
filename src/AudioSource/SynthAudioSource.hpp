@@ -39,7 +39,10 @@ public:
 
 	void audioDeviceAboutToStart (juce::AudioIODevice* device) override;
 	void audioDeviceStopped() override;
-	void setCollector(juce::MidiMessageCollector* collector);
 
+	void setCollector(juce::MidiMessageCollector* collector);
+	void setLpfParams(float baseCutoff, float envDepth, float resonance);
+	void setAmplitudeEnvParams(float attack, float decay, float sustain, float release);
+	void setFilterEnvParams(float attack, float decay, float sustain, float release);
 
 };
