@@ -21,10 +21,14 @@ target_link_libraries(DigitalSynth PRIVATE
     juce::juce_audio_processors
     juce::juce_core
     juce::juce_events
-    i2c
-    pigpio
-    pthread
 )
+
+# Hardware físico — só linka quando compilando para o RPi
+if(DEFINED HARDWARE_ENABLED)
+    target_compile_definitions(DigitalSynth PRIVATE HARDWARE_ENABLED=1)
+    find_library(PIGPIO_LIB pigpio REQUIRED)
+    target_link_libraries(DigitalSynth PRIVATE ${PIGPIO_LIB} i2c pthread)
+endif()
 
 target_include_directories(DigitalSynth PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src

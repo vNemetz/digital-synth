@@ -1,20 +1,22 @@
 #include "Hardware/LcdI2C.hpp"
 
+#include <stdexcept>
+#include <string>
+
+#ifdef HARDWARE_ENABLED
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/ioctl.h>
 #include <linux/i2c-dev.h>
-#include <stdexcept>
-#include <string>
 
 // PCF8574 pin mapping for the LCD backpack
-static constexpr uint8_t RS   = 0x01;  // Register Select
-static constexpr uint8_t EN   = 0x04;  // Enable
-static constexpr uint8_t BL   = 0x08;  // Backlight
-static constexpr uint8_t D4   = 0x10;
-static constexpr uint8_t D5   = 0x20;
-static constexpr uint8_t D6   = 0x40;
-static constexpr uint8_t D7   = 0x80;
+static constexpr uint8_t RS = 0x01;
+static constexpr uint8_t EN = 0x04;
+static constexpr uint8_t BL = 0x08;
+static constexpr uint8_t D4 = 0x10;
+static constexpr uint8_t D5 = 0x20;
+static constexpr uint8_t D6 = 0x40;
+static constexpr uint8_t D7 = 0x80;
 
 LcdI2C::LcdI2C(int bus, uint8_t addr) : fd(-1), addr(addr) {
     std::string devPath = "/dev/i2c-" + std::to_string(bus);
@@ -51,7 +53,6 @@ void LcdI2C::write4bits(uint8_t data) {
 void LcdI2C::sendByte(uint8_t data, bool isCommand) {
     uint8_t rs = isCommand ? 0x00 : RS;
 
-    // high nibble
     uint8_t high = rs;
     if (data & 0x10) high |= D4;
     if (data & 0x20) high |= D5;
@@ -59,7 +60,6 @@ void LcdI2C::sendByte(uint8_t data, bool isCommand) {
     if (data & 0x80) high |= D7;
     pulseEnable(high);
 
-    // low nibble
     uint8_t low = rs;
     if (data & 0x01) low |= D4;
     if (data & 0x02) low |= D5;
@@ -70,15 +70,13 @@ void LcdI2C::sendByte(uint8_t data, bool isCommand) {
 
 void LcdI2C::init() {
     usleep(50000);
-    // HD44780 initialization sequence in 4-bit mode
     write4bits(0x30); usleep(4500);
     write4bits(0x30); usleep(4500);
     write4bits(0x30); usleep(150);
-    write4bits(0x20); // set 4-bit mode
-
-    sendByte(0x28, true);  // function set: 4-bit, 2 lines, 5x8 dots
-    sendByte(0x0C, true);  // display on, cursor off, blink off
-    sendByte(0x06, true);  // entry mode: increment, no shift
+    write4bits(0x20);
+    sendByte(0x28, true);
+    sendByte(0x0C, true);
+    sendByte(0x06, true);
     clear();
 }
 
@@ -96,3 +94,18 @@ void LcdI2C::print(const std::string& text) {
     for (char c : text)
         sendByte(static_cast<uint8_t>(c), false);
 }
+
+#else
+
+// Stubs para build sem hardware (cross-compile / desenvolvimento)
+LcdI2C::LcdI2C(int, uint8_t) : fd(-1), addr(0) {}
+LcdI2C::~LcdI2C() {}
+void LcdI2C::init() {}
+void LcdI2C::clear() {}
+void LcdI2C::setCursor(int, int) {}
+void LcdI2C::print(const std::string&) {}
+void LcdI2C::pulseEnable(uint8_t) {}
+void LcdI2C::write4bits(uint8_t) {}
+void LcdI2C::sendByte(uint8_t, bool) {}
+
+#endif

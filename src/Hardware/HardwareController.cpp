@@ -1,12 +1,15 @@
 #include "Hardware/HardwareController.hpp"
 
-#include <pigpio.h>
 #include <chrono>
 #include <thread>
 #include <algorithm>
 #include <sstream>
 #include <iomanip>
 #include <stdexcept>
+
+#ifdef HARDWARE_ENABLED
+#include <pigpio.h>
+#endif
 
 static const std::array<int, 5> GPIO_PINS = {
     GPIO_OSC1, GPIO_OSC2, GPIO_SELECT, GPIO_UP, GPIO_DOWN
@@ -15,6 +18,7 @@ static const std::array<int, 5> GPIO_PINS = {
 HardwareController::HardwareController(SynthAudioSource* synth)
     : synth(synth), lcd(1, 0x27)
 {
+#ifdef HARDWARE_ENABLED
     if (gpioInitialise() < 0)
         throw std::runtime_error("Failed to initialise pigpio");
 
@@ -22,14 +26,16 @@ HardwareController::HardwareController(SynthAudioSource* synth)
         gpioSetMode(pin, PI_INPUT);
         gpioSetPullUpDown(pin, PI_PUD_UP);
     }
-
+#endif
     lcd.init();
     updateDisplay();
 }
 
 HardwareController::~HardwareController() {
     stop();
+#ifdef HARDWARE_ENABLED
     gpioTerminate();
+#endif
 }
 
 void HardwareController::start() {
@@ -48,8 +54,13 @@ void HardwareController::pollLoop() {
     // index mapping: 0=OSC1, 1=OSC2, 2=SELECT, 3=UP, 4=DOWN
     while (running) {
         std::array<int, 5> current;
-        for (int i = 0; i < 5; ++i)
+        for (int i = 0; i < 5; ++i) {
+#ifdef HARDWARE_ENABLED
             current[i] = gpioRead(GPIO_PINS[i]);
+#else
+            current[i] = 1; // pull-up: not pressed
+#endif
+        }
 
         // detect falling edge (HIGH→LOW = button pressed)
         if (lastState[0] == 1 && current[0] == 0) onOsc1Press();
