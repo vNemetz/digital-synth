@@ -2,7 +2,7 @@
   description = "Cross-compile JUCE Headless Synth para aarch64";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-23.05";
   };
 
   outputs =
