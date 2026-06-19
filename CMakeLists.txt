@@ -11,7 +11,11 @@ target_sources(DigitalSynth PRIVATE
     src/AudioSource/SynthAudioSource.cpp
     src/AudioSource/Voice.cpp
     src/AudioManipulation/AdsrEnvelope.cpp
+    src/Hardware/LcdI2C.cpp
+    src/Hardware/HardwareController.cpp
 )
+
+find_library(LGPIO_LIB lgpio REQUIRED)
 
 target_link_libraries(DigitalSynth PRIVATE
     juce::juce_audio_basics
@@ -19,6 +23,8 @@ target_link_libraries(DigitalSynth PRIVATE
     juce::juce_audio_processors
     juce::juce_core
     juce::juce_events
+    i2c
+    ${LGPIO_LIB}
 )
 
 target_include_directories(DigitalSynth PRIVATE

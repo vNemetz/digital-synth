@@ -34,6 +34,11 @@ public:
 
   EnvelopeState getCurrentState() const { return envelopeState; }
 
+  float getAttack()  const { return attackTime; }
+  float getDecay()   const { return decayTime; }
+  float getSustain() const { return sustainLevel; }
+  float getRelease() const { return releaseTime; }
+
   void triggerNoteOn();
   void triggerNoteOff();
   float getNextFactor();

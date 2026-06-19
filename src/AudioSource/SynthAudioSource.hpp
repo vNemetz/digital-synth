@@ -22,6 +22,8 @@ private:
 
 	juce::MidiMessageCollector *collectorToFeed = nullptr;
 
+	float masterVolume = 0.15f;
+
 	void processMidi(juce::MidiBuffer& midiMessages);
 	
 public: 
@@ -44,5 +46,8 @@ public:
 	void setLpfParams(float baseCutoff, float envDepth, float resonance);
 	void setAmplitudeEnvParams(float attack, float decay, float sustain, float release);
 	void setFilterEnvParams(float attack, float decay, float sustain, float release);
+	void setOscillatorsWaveforms(WaveformType wave1, WaveformType wave2);
+	void setMasterVolume(float volume);
+	void setOscMix(float mix);
 
 };

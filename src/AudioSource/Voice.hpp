@@ -80,4 +80,8 @@ public:
   void setAmplitudeEnvelopeParams(float attack, float decay, float sustain, float release);
   void setFilterEnvelopeParams(float attack, float decay, float sustain, float release);
   void setLowPassFilterParams(float baseCutoff, float envDepth, float resonance);
+  void setOscMix(float mix) {
+    osc1.mixLevel = std::clamp(mix, 0.0f, 1.0f);
+    osc2.mixLevel = std::clamp(1.0f - mix, 0.0f, 1.0f);
+  }
 };

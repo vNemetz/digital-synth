@@ -35,8 +35,7 @@ void SynthAudioSource::audioDeviceIOCallbackWithContext(
         currentSample += voices[v].getNextSample();
       }
     }
-    // Master Volume: lower it so playing 4 notes at once doesn't distort
-    currentSample *= 0.15f;
+    currentSample *= masterVolume;
     
 
     for(int j = 0; j < numOutputChannels; ++j){
@@ -116,4 +115,18 @@ void SynthAudioSource::setLpfParams(float baseCutoff, float envDepth, float reso
   for (int i = 0; i < NUM_VOICES; ++i) {
     voices[i].setLowPassFilterParams(baseCutoff, envDepth, resonance);
   }
+}
+
+void SynthAudioSource::setOscillatorsWaveforms(WaveformType wave1, WaveformType wave2){
+  for (int i = 0; i < NUM_VOICES; ++i)
+    voices[i].setOscillatorsWaveforms(wave1, wave2);
+}
+
+void SynthAudioSource::setMasterVolume(float volume){
+  masterVolume = std::clamp(volume, 0.0f, 1.0f);
+}
+
+void SynthAudioSource::setOscMix(float mix){
+  for (int i = 0; i < NUM_VOICES; ++i)
+    voices[i].setOscMix(mix);
 }
