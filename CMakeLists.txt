@@ -15,8 +15,6 @@ target_sources(DigitalSynth PRIVATE
     src/Hardware/HardwareController.cpp
 )
 
-find_library(LGPIO_LIB lgpio REQUIRED)
-
 target_link_libraries(DigitalSynth PRIVATE
     juce::juce_audio_basics
     juce::juce_audio_devices
@@ -24,7 +22,8 @@ target_link_libraries(DigitalSynth PRIVATE
     juce::juce_core
     juce::juce_events
     i2c
-    ${LGPIO_LIB}
+    pigpio
+    pthread
 )
 
 target_include_directories(DigitalSynth PRIVATE

@@ -1,6 +1,6 @@
 #include "Hardware/HardwareController.hpp"
 
-#include <lgpio.h>
+#include <pigpio.h>
 #include <chrono>
 #include <thread>
 #include <algorithm>
@@ -15,12 +15,13 @@ static const std::array<int, 5> GPIO_PINS = {
 HardwareController::HardwareController(SynthAudioSource* synth)
     : synth(synth), lcd(1, 0x27)
 {
-    gpioHandle = lgGpiochipOpen(0);
-    if (gpioHandle < 0)
-        throw std::runtime_error("Failed to open GPIO chip");
+    if (gpioInitialise() < 0)
+        throw std::runtime_error("Failed to initialise pigpio");
 
-    for (int pin : GPIO_PINS)
-        lgGpioClaimInput(gpioHandle, LG_SET_PULL_UP, pin);
+    for (int pin : GPIO_PINS) {
+        gpioSetMode(pin, PI_INPUT);
+        gpioSetPullUpDown(pin, PI_PUD_UP);
+    }
 
     lcd.init();
     updateDisplay();
@@ -28,7 +29,7 @@ HardwareController::HardwareController(SynthAudioSource* synth)
 
 HardwareController::~HardwareController() {
     stop();
-    if (gpioHandle >= 0) lgGpiochipClose(gpioHandle);
+    gpioTerminate();
 }
 
 void HardwareController::start() {
@@ -48,7 +49,7 @@ void HardwareController::pollLoop() {
     while (running) {
         std::array<int, 5> current;
         for (int i = 0; i < 5; ++i)
-            current[i] = lgGpioRead(gpioHandle, GPIO_PINS[i]);
+            current[i] = gpioRead(GPIO_PINS[i]);
 
         // detect falling edge (HIGH→LOW = button pressed)
         if (lastState[0] == 1 && current[0] == 0) onOsc1Press();

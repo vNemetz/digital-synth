@@ -27,8 +27,6 @@ private:
     std::thread        pollThread;
     std::atomic<bool>  running{false};
 
-    int gpioHandle = -1;
-
     // UI state
     SynthParam   selectedParam = SynthParam::ATK;
     WaveformType osc1Wave      = WaveformType::Sine;
