@@ -15,6 +15,10 @@ void Voice::setOscillatorsWaveforms(WaveformType wave1, WaveformType wave2){
   osc2.waveform = wave2;
 }
 
+void Voice::setFilterMode(FilterMode mode){
+  filterMode = mode;
+}
+
 void Voice::setAmplitudeEnvelopeParams(float attack, float decay, float sustain, float release){
   ampEnvelope.setParams(attack, decay, sustain, release);
 };
@@ -107,12 +111,16 @@ float Voice::getNextSample(){
 
   float mixedOscillators = sample1 + sample2;
 
-  //Calculate dynamic cutoff
-  float filterEnvMultiplier = filterEnvelope.getNextFactor();
-  float currentCutoff = lowPassFilter.baseCutoff + (lowPassFilter.filterEnvDepth * filterEnvMultiplier);
+  float filteredSample = mixedOscillators;
 
-  //Apply the filter
-  float filteredSample = lowPassFilter.process(mixedOscillators, currentCutoff, sampleRate);
+  if (filterMode == FilterMode::LowPass) {
+    //Calculate dynamic cutoff
+    float filterEnvMultiplier = filterEnvelope.getNextFactor();
+    float currentCutoff = lowPassFilter.baseCutoff + (lowPassFilter.filterEnvDepth * filterEnvMultiplier);
+
+    //Apply the filter
+    filteredSample = lowPassFilter.process(mixedOscillators, currentCutoff, sampleRate);
+  }
 
   //Calculate amplitude envelope
   float ampEnvMultiplier = ampEnvelope.getNextFactor();
@@ -120,4 +128,3 @@ float Voice::getNextSample(){
   //Returns applied Amplitude ADSR envelope to LPF sample 
   return filteredSample * ampEnvMultiplier;
 }
-

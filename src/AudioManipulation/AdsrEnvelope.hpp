@@ -19,6 +19,7 @@ private:
   float attackRate = 0.0f;
   float decayRate = 0.0f;
   float releaseRate = 0.0f;
+  float releaseTimeInSamples = 1.0f;
 
   double sampleRate = 44100.0;
   void calculateRates();
