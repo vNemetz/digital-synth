@@ -6,6 +6,8 @@
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <atomic>
+
 #include "AudioSource/Voice.hpp"
 
 
@@ -19,10 +21,31 @@ private:
 	int nextVoiceToSteal = 0;
 
 	double sampleRate = 0.0f;
+  std::atomic<float> masterVolume { 0.15f };
+  std::atomic<bool> parametersDirty { false };
+
+  std::atomic<int> pendingWave1 { static_cast<int>(WaveformType::Sine) };
+  std::atomic<int> pendingWave2 { static_cast<int>(WaveformType::Sine) };
+  std::atomic<int> pendingFilterMode { static_cast<int>(FilterMode::LowPass) };
+
+  std::atomic<float> pendingAmpAttack { 0.05f };
+  std::atomic<float> pendingAmpDecay { 0.2f };
+  std::atomic<float> pendingAmpSustain { 0.65f };
+  std::atomic<float> pendingAmpRelease { 0.4f };
+
+  std::atomic<float> pendingFilterAttack { 0.1f };
+  std::atomic<float> pendingFilterDecay { 0.5f };
+  std::atomic<float> pendingFilterSustain { 0.1f };
+  std::atomic<float> pendingFilterRelease { 1.0f };
+
+  std::atomic<float> pendingFilterCutoff { 1200.0f };
+  std::atomic<float> pendingFilterEnvDepth { 5000.0f };
+  std::atomic<float> pendingFilterResonance { 0.3f };
 
 	juce::MidiMessageCollector *collectorToFeed = nullptr;
 
 	void processMidi(juce::MidiBuffer& midiMessages);
+	void applyPendingParameterChanges();
 	
 public: 
 
@@ -40,9 +63,14 @@ public:
 	void audioDeviceAboutToStart (juce::AudioIODevice* device) override;
 	void audioDeviceStopped() override;
 
-	void setCollector(juce::MidiMessageCollector* collector);
-	void setLpfParams(float baseCutoff, float envDepth, float resonance);
-	void setAmplitudeEnvParams(float attack, float decay, float sustain, float release);
-	void setFilterEnvParams(float attack, float decay, float sustain, float release);
+		void setCollector(juce::MidiMessageCollector* collector);
+		void setMasterVolume(float normalizedVolume);
+		void setOscillatorWaveforms(WaveformType wave1, WaveformType wave2);
+		void setFilterMode(FilterMode mode);
+		void setLpfParams(float baseCutoff, float envDepth, float resonance);
+		void setAmplitudeEnvParams(float attack, float decay, float sustain, float release);
+		void setFilterEnvParams(float attack, float decay, float sustain, float release);
+
+		juce::MidiMessageCollector* getCollector() { return collectorToFeed; }
 
 };

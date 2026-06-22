@@ -30,6 +30,11 @@ enum class WaveformType {
 		WhiteNoise,
 };
 
+enum class FilterMode {
+  None,
+  LowPass,
+};
+
 struct Oscillator{
   WaveformType waveform = WaveformType::Sine;
   float currentPhase = 0.0f;
@@ -48,6 +53,7 @@ private:
 
   StateVariableFilter lowPassFilter;
   AdsrEnvelope filterEnvelope;
+  FilterMode filterMode = FilterMode::LowPass;
 
   float baseCutoff = 200.0f;      // The resting frequency of the LPF
   float filterEnvDepth = 5000.0f; // How many Hz the envelope adds during Attack
@@ -77,6 +83,7 @@ public:
   int getCurrentMidiNote(){return this->currentMidiNote;}
 
   void setOscillatorsWaveforms(WaveformType wave1, WaveformType wave2);
+  void setFilterMode(FilterMode mode);
   void setAmplitudeEnvelopeParams(float attack, float decay, float sustain, float release);
   void setFilterEnvelopeParams(float attack, float decay, float sustain, float release);
   void setLowPassFilterParams(float baseCutoff, float envDepth, float resonance);
