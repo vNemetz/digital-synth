@@ -65,9 +65,9 @@ for (const juce::MidiMessageMetadata& metadata : midiMessages) {
       
       //Find a free voice
       for (int i = 0; i < NUM_VOICES; i++) {
-        if (!voices[i].getIsActive()) { 
+        if (!voices[i].getIsActive()) {
           voices[i].triggerNoteOn(noteNumber);
-          bool voiceAllocated = false;
+          voiceAllocated = true;
           break; // Stop searching so we don't trigger all 4 voices at once.
         }
       }
@@ -129,4 +129,9 @@ void SynthAudioSource::setMasterVolume(float volume){
 void SynthAudioSource::setOscMix(float mix){
   for (int i = 0; i < NUM_VOICES; ++i)
     voices[i].setOscMix(mix);
+}
+
+void SynthAudioSource::setFilterMode(FilterMode mode){
+  for (int i = 0; i < NUM_VOICES; ++i)
+    voices[i].setFilterMode(mode);
 }

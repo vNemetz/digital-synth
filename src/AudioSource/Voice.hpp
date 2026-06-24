@@ -49,9 +49,11 @@ private:
   StateVariableFilter lowPassFilter;
   AdsrEnvelope filterEnvelope;
 
-  float baseCutoff = 200.0f;      // The resting frequency of the LPF
-  float filterEnvDepth = 5000.0f; // How many Hz the envelope adds during Attack
+  float baseCutoff = 200.0f;
+  float filterEnvDepth = 5000.0f;
   float filterResonance = 0.7f;
+
+  FilterMode filterMode = FilterMode::LowPass;
 
   double sampleRate = 0.0;
 
@@ -80,6 +82,7 @@ public:
   void setAmplitudeEnvelopeParams(float attack, float decay, float sustain, float release);
   void setFilterEnvelopeParams(float attack, float decay, float sustain, float release);
   void setLowPassFilterParams(float baseCutoff, float envDepth, float resonance);
+  void setFilterMode(FilterMode mode);
   void setOscMix(float mix) {
     osc1.mixLevel = std::clamp(mix, 0.0f, 1.0f);
     osc2.mixLevel = std::clamp(1.0f - mix, 0.0f, 1.0f);

@@ -81,7 +81,7 @@ void OscController::handleAddress(const juce::String& address, const juce::OSCMe
 
   if (address == "/synth/waveform" && getStringArg(message, stringValue)) {
     const auto waveform = parseWaveform(stringValue);
-    synth.setOscillatorWaveforms(waveform, waveform);
+    synth.setOscillatorsWaveforms(waveform, waveform);
     return;
   }
 

@@ -34,10 +34,10 @@ LcdI2C::~LcdI2C() {
 void LcdI2C::pulseEnable(uint8_t data) {
     uint8_t buf;
     buf = data | EN | BL;
-    write(fd, &buf, 1);
+    (void)write(fd, &buf, 1);
     usleep(1);
     buf = (data & ~EN) | BL;
-    write(fd, &buf, 1);
+    (void)write(fd, &buf, 1);
     usleep(50);
 }
 

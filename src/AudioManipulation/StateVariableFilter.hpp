@@ -1,6 +1,8 @@
 #pragma once
 #include <cmath>
 
+enum class FilterMode { LowPass, None };
+
 /*
   ONE POLE LOW PASS FILTER:
   Calculated like: y[n] = y[n-1] + alpha(x[n] - y[n-1])

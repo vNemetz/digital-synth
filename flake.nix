@@ -11,6 +11,31 @@
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
       crossPkgs = pkgs.pkgsCross.aarch64-multiplatform;
+
+      pigpio-cross = crossPkgs.stdenv.mkDerivation {
+        pname = "pigpio";
+        version = "79";
+        src = pkgs.fetchFromGitHub {
+          owner = "joan2937";
+          repo  = "pigpio";
+          rev   = "v79";
+          sha256 = "sha256-oFyMWRFMLCVBHnNDpSCHm/FaR0i7oHj0GKOPBMQK9Ro=";
+        };
+        buildPhase = ''
+          make CROSS_PREFIX=${crossPkgs.stdenv.cc.targetPrefix} \
+               CC=${crossPkgs.stdenv.cc.targetPrefix}gcc \
+               prefix=$out
+        '';
+        installPhase = ''
+          mkdir -p $out/lib $out/include
+          cp libpigpio.so $out/lib/
+          cp libpigpiod_if.so $out/lib/
+          cp libpigpiod_if2.so $out/lib/
+          cp pigpio.h $out/include/
+          cp pigpiod_if.h $out/include/
+          cp pigpiod_if2.h $out/include/
+        '';
+      };
     in
     {
       devShells.${system}.default = crossPkgs.mkShell {
@@ -37,6 +62,8 @@
           xorg.libXrandr
           fontconfig
           freetype
+          i2c-tools
+          pigpio-cross
         ];
       };
     };

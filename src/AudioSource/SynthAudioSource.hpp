@@ -49,5 +49,6 @@ public:
 	void setOscillatorsWaveforms(WaveformType wave1, WaveformType wave2);
 	void setMasterVolume(float volume);
 	void setOscMix(float mix);
+	void setFilterMode(FilterMode mode);
 
 };
