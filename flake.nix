@@ -19,7 +19,7 @@
           owner = "joan2937";
           repo  = "pigpio";
           rev   = "v79";
-          sha256 = "sha256-oFyMWRFMLCVBHnNDpSCHm/FaR0i7oHj0GKOPBMQK9Ro=";
+          sha256 = "sha256-Z+SwUlBbtWtnbjTe0IghR3gIKS43ZziN0amYtmXy7HE=";
         };
         buildPhase = ''
           make CROSS_PREFIX=${crossPkgs.stdenv.cc.targetPrefix} \
