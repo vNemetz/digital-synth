@@ -8,6 +8,7 @@
 
 #include "AudioSource/MidiManager.hpp"
 #include "AudioSource/SynthAudioSource.hpp"
+#include "Control/OscController.hpp"
 #include "Hardware/HardwareController.hpp"
 
 int main(int argc, char *argv[])
@@ -40,11 +41,20 @@ int main(int argc, char *argv[])
     synthEngine.setMasterVolume(0.15f);
     synthEngine.setOscMix(0.50f);
 
-    // 3. Hardware controller (LCD + botões)
+    // 3. OSC controller
+    OscController osc(synthEngine, midiMessageCollector);
+    if (!osc.start()) {
+        std::cerr << "Failed to start OSC controller" << std::endl;
+        return 1;
+    }
+
+    // 4. Hardware controller (LCD + botões)
     HardwareController hw(&synthEngine);
+    hw.setOscController(&osc);    // botões físicos → feedback ao backend
+    osc.setHardwareController(&hw); // backend/front → LCD reflete mudança
     hw.start();
 
-    // 4. Audio device
+    // 5. Audio device
     juce::AudioDeviceManager audioDeviceManager;
     audioDeviceManager.initialiseWithDefaultDevices(0, 2);
     audioDeviceManager.addAudioCallback(&synthEngine);
@@ -52,7 +62,8 @@ int main(int argc, char *argv[])
     std::cout << "Synth running. Press Enter to stop." << std::endl;
     std::cin.get();
 
-    // 5. Shutdown
+    // 6. Shutdown
+    osc.stop();
     hw.stop();
     audioDeviceManager.removeAudioCallback(&synthEngine);
 

@@ -1,4 +1,5 @@
 #include "Control/OscController.hpp"
+#include "Hardware/HardwareController.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -76,36 +77,42 @@ void OscController::handleAddress(const juce::String& address, const juce::OSCMe
 
   if (address == "/synth/volume" && getFloatArg(message, floatValue)) {
     synth.setMasterVolume(floatValue);
+    if (hardware) hardware->remoteSetVolume(floatValue);
     return;
   }
 
   if (address == "/synth/waveform" && getStringArg(message, stringValue)) {
     const auto waveform = parseWaveform(stringValue);
     synth.setOscillatorsWaveforms(waveform, waveform);
+    if (hardware) hardware->remoteSetWaveform(waveform);
     return;
   }
 
   if (address == "/synth/adsr/attack" && getFloatArg(message, floatValue)) {
     ampEnvelope.attackMs = std::max(floatValue, MIN_TIME_MS);
     applyAmpEnvelope();
+    if (hardware) hardware->remoteSetAttack(msToSeconds(ampEnvelope.attackMs));
     return;
   }
 
   if (address == "/synth/adsr/decay" && getFloatArg(message, floatValue)) {
     ampEnvelope.decayMs = std::max(floatValue, MIN_TIME_MS);
     applyAmpEnvelope();
+    if (hardware) hardware->remoteSetDecay(msToSeconds(ampEnvelope.decayMs));
     return;
   }
 
   if (address == "/synth/adsr/sustain" && getFloatArg(message, floatValue)) {
     ampEnvelope.sustain = std::clamp(floatValue, 0.0f, 1.0f);
     applyAmpEnvelope();
+    if (hardware) hardware->remoteSetSustain(ampEnvelope.sustain);
     return;
   }
 
   if (address == "/synth/adsr/release" && getFloatArg(message, floatValue)) {
     ampEnvelope.releaseMs = std::max(floatValue, MIN_TIME_MS);
     applyAmpEnvelope();
+    if (hardware) hardware->remoteSetRelease(msToSeconds(ampEnvelope.releaseMs));
     return;
   }
 

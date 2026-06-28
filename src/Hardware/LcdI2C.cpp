@@ -42,42 +42,49 @@ void LcdI2C::pulseEnable(uint8_t data) {
 }
 
 void LcdI2C::write4bits(uint8_t data) {
+    // data já deve chegar com o nibble nos bits 7-4
     uint8_t nibble = 0;
-    if (data & 0x10) nibble |= D4;
-    if (data & 0x20) nibble |= D5;
-    if (data & 0x40) nibble |= D6;
     if (data & 0x80) nibble |= D7;
+    if (data & 0x40) nibble |= D6;
+    if (data & 0x20) nibble |= D5;
+    if (data & 0x10) nibble |= D4;
     pulseEnable(nibble);
 }
 
 void LcdI2C::sendByte(uint8_t data, bool isCommand) {
     uint8_t rs = isCommand ? 0x00 : RS;
 
+    // nibble alto (bits 7-4) enviado primeiro
     uint8_t high = rs;
-    if (data & 0x10) high |= D4;
-    if (data & 0x20) high |= D5;
-    if (data & 0x40) high |= D6;
     if (data & 0x80) high |= D7;
+    if (data & 0x40) high |= D6;
+    if (data & 0x20) high |= D5;
+    if (data & 0x10) high |= D4;
     pulseEnable(high);
 
+    // nibble baixo (bits 3-0) enviado depois
     uint8_t low = rs;
-    if (data & 0x01) low |= D4;
-    if (data & 0x02) low |= D5;
-    if (data & 0x04) low |= D6;
     if (data & 0x08) low |= D7;
+    if (data & 0x04) low |= D6;
+    if (data & 0x02) low |= D5;
+    if (data & 0x01) low |= D4;
     pulseEnable(low);
 }
 
 void LcdI2C::init() {
     usleep(50000);
+    // HD44780 reset sequence: envia 0x3 três vezes (nibble alto = 0x3 → bits 7-4 = 0x30)
     write4bits(0x30); usleep(4500);
     write4bits(0x30); usleep(4500);
     write4bits(0x30); usleep(150);
+    // entra em modo 4-bit (nibble 0x2 → bits 7-4 = 0x20)
     write4bits(0x20);
-    sendByte(0x28, true);
-    sendByte(0x0C, true);
-    sendByte(0x06, true);
-    clear();
+    sendByte(0x28, true);  // function set: 4-bit, 2 linhas, 5x8
+    sendByte(0x08, true);  // display off
+    sendByte(0x01, true);  // clear display
+    usleep(2000);
+    sendByte(0x06, true);  // entry mode: incrementa cursor, sem shift
+    sendByte(0x0C, true);  // display on, cursor off, blink off
 }
 
 void LcdI2C::clear() {

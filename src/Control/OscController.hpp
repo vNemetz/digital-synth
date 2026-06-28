@@ -6,6 +6,8 @@
 
 #include "AudioSource/SynthAudioSource.hpp"
 
+class HardwareController;  // notifica o LCD/estado físico (forward decl)
+
 class OscController : private juce::OSCReceiver,
                       private juce::OSCReceiver::Listener<juce::OSCReceiver::RealtimeCallback> {
 private:
@@ -27,6 +29,9 @@ private:
   SynthAudioSource& synth;
   juce::MidiMessageCollector& midiCollector;
   juce::OSCSender sender;
+
+  // Notificado quando um parâmetro chega do backend, para o LCD refletir.
+  HardwareController* hardware = nullptr;
 
   EnvelopeParams ampEnvelope;
   FilterParams filter;
@@ -58,4 +63,7 @@ public:
   bool start();
   void stop();
   void sendStateJson(const juce::String& json);
+
+  // Liga o canal de notificação para o HardwareController (LCD/estado físico).
+  void setHardwareController(HardwareController* hw) { hardware = hw; }
 };
