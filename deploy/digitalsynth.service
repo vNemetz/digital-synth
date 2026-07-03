@@ -1,0 +1,19 @@
+[Unit]
+Description=DigitalSynth — JUCE audio engine + GPIO/LCD
+After=sound.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# pigpio (gpioInitialise -> /dev/mem) e o I2C do LCD exigem root.
+User=root
+WorkingDirectory=/opt/synth
+ExecStart=/opt/synth/DigitalSynth
+Restart=on-failure
+RestartSec=2
+# Uma pitada de prioridade ajuda a estabilidade do áudio sem tomar a CPU toda.
+# A thread de áudio do JUCE já roda em tempo-real por conta própria.
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

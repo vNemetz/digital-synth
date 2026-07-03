@@ -6,6 +6,10 @@
 
 #include <iostream>
 
+#include <csignal>
+#include <pthread.h>
+#include <unistd.h>
+
 #include "AudioSource/MidiManager.hpp"
 #include "AudioSource/SynthAudioSource.hpp"
 #include "Control/OscController.hpp"
@@ -13,6 +17,19 @@
 
 int main(int argc, char *argv[])
 {
+    // 0. Modo de execução. Sob systemd (headless) o stdin é /dev/null, então
+    //    std::cin.get() retornaria EOF na hora e o processo sairia em loop.
+    //    Nesse caso bloqueamos esperando SIGINT/SIGTERM. Precisa mascarar os
+    //    sinais ANTES de criar qualquer thread (áudio/OSC/hardware) pra que a
+    //    entrega vá pra sigwait da main.
+    const bool interactive = isatty(STDIN_FILENO);
+    sigset_t termSignals;
+    sigemptyset(&termSignals);
+    sigaddset(&termSignals, SIGINT);
+    sigaddset(&termSignals, SIGTERM);
+    if (!interactive)
+        pthread_sigmask(SIG_BLOCK, &termSignals, nullptr);
+
     // 1. MIDI
     juce::MidiMessageCollector midiMessageCollector;
     MidiManager midiManager(&midiMessageCollector);
@@ -59,8 +76,15 @@ int main(int argc, char *argv[])
     audioDeviceManager.initialiseWithDefaultDevices(0, 2);
     audioDeviceManager.addAudioCallback(&synthEngine);
 
-    std::cout << "Synth running. Press Enter to stop." << std::endl;
-    std::cin.get();
+    if (interactive) {
+        std::cout << "Synth running. Press Enter to stop." << std::endl;
+        std::cin.get();
+    } else {
+        std::cout << "Synth running headless. Waiting for SIGINT/SIGTERM to stop."
+                  << std::endl;
+        int received = 0;
+        sigwait(&termSignals, &received);
+    }
 
     // 6. Shutdown
     osc.stop();
