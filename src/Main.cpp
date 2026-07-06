@@ -30,25 +30,12 @@ int main(int argc, char *argv[])
     if (!interactive)
         pthread_sigmask(SIG_BLOCK, &termSignals, nullptr);
 
-    // 1. MIDI
+    // 1. MIDI — monitor de hot-plug. Não escaneia uma vez só no boot (quando o
+    //    USB pode ainda não ter enumerado): abre o teclado assim que aparecer e
+    //    reconecta se for removido/reinserido.
     juce::MidiMessageCollector midiMessageCollector;
     MidiManager midiManager(&midiMessageCollector);
-
-    auto availableMidiDevices = juce::MidiInput::getAvailableDevices();
-    if (availableMidiDevices.isEmpty()) {
-        std::cout << "Warning: No USB MIDI keyboard detected!" << std::endl;
-    } else {
-        std::cout << "MIDI Devices detected:" << std::endl;
-        int targetDeviceIndex = 0;
-        for (int i = 0; i < availableMidiDevices.size(); ++i) {
-            std::cout << "  [" << i << "] " << availableMidiDevices[i].name << std::endl;
-            if (!availableMidiDevices[i].name.containsIgnoreCase("Through")) {
-                targetDeviceIndex = i;
-                break;
-            }
-        }
-        midiManager.openDevice(targetDeviceIndex);
-    }
+    midiManager.start();
 
     // 2. Synth engine com valores padrão
     SynthAudioSource synthEngine(WaveformType::Sine, WaveformType::Sine, &midiMessageCollector);
@@ -87,6 +74,7 @@ int main(int argc, char *argv[])
     }
 
     // 6. Shutdown
+    midiManager.stop();
     osc.stop();
     hw.stop();
     audioDeviceManager.removeAudioCallback(&synthEngine);

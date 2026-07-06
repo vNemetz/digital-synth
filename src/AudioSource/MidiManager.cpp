@@ -1,38 +1,94 @@
 #include "MidiManager.hpp"
 
+#include <chrono>
+#include <iostream>
+
 MidiManager::MidiManager(juce::MidiMessageCollector *collector) {
   setCollector(collector);
 }
 
-MidiManager::~MidiManager() {}
+MidiManager::~MidiManager() { stop(); }
 
-bool MidiManager::openDevice(int index) {
-  // Pega a lista de todos os dispositivos MIDI plugados no Linux/Raspberry
-  auto midiInputs = juce::MidiInput::getAvailableDevices();
+void MidiManager::start() {
+  if (running.exchange(true))
+    return;                       // já rodando
+  pollThread = std::thread(&MidiManager::pollLoop, this);
+}
 
-  // Verifica se a lista está vazia ou se o índice pedido é inválido
-  if (midiInputs.isEmpty() || index < 0 || index >= midiInputs.size()) {
-    std::cerr << "Erro: Dispositivo MIDI nao encontrado no indice " << index
-              << std::endl;
-    return false;
+void MidiManager::stop() {
+  if (!running.exchange(false))
+    return;                       // já parado
+  if (pollThread.joinable())
+    pollThread.join();
+  if (currentMidiInput != nullptr) {
+    currentMidiInput->stop();
+    currentMidiInput.reset();
   }
+  openedIdentifier = juce::String();
+}
 
-  // Abre a porta MIDI. Passamos 'this' porque esta classe herda de
-  // MidiInputCallback
-  currentMidiInput =
-      juce::MidiInput::openDevice(midiInputs[index].identifier, this);
+bool MidiManager::isRealDevice(const juce::MidiDeviceInfo &d) {
+  // "Midi Through" é uma porta virtual do ALSA (snd-seq-dummy) que existe
+  // sempre e nunca entrega as teclas — abrir ela dá "sucesso" mas sem som.
+  return !d.name.containsIgnoreCase("Through");
+}
 
-  if (currentMidiInput == nullptr) {
-    std::cerr << "Erro: Nao foi possivel abrir a porta MIDI." << std::endl;
-    return false;
+bool MidiManager::tryOpenBestDevice() {
+  for (const auto &info : juce::MidiInput::getAvailableDevices()) {
+    if (!isRealDevice(info))
+      continue;
+
+    auto input = juce::MidiInput::openDevice(info.identifier, this);
+    if (input == nullptr)
+      continue;
+
+    input->start();
+    currentMidiInput = std::move(input);
+    openedIdentifier = info.identifier;
+    std::cout << "MIDI: escutando \"" << info.name << "\"" << std::endl;
+    return true;
   }
+  return false;
+}
 
-  // CRUCIAL: Inicia a thread em background que vai ficar escutando as teclas
-  currentMidiInput->start();
+void MidiManager::pollLoop() {
+  using namespace std::chrono_literals;
+  bool warnedWaiting = false;
 
-  std::cout << "Sucesso! Escutando o dispositivo: " << midiInputs[index].name
-            << std::endl;
-  return true;
+  while (running) {
+    // 1. Já temos um dispositivo aberto? Confirma que ele ainda está plugado.
+    if (currentMidiInput != nullptr) {
+      bool stillThere = false;
+      for (const auto &d : juce::MidiInput::getAvailableDevices())
+        if (d.identifier == openedIdentifier) {
+          stillThere = true;
+          break;
+        }
+
+      if (!stillThere) {
+        std::cout << "MIDI: dispositivo removido; procurando de novo…"
+                  << std::endl;
+        currentMidiInput->stop();
+        currentMidiInput.reset();
+        openedIdentifier = juce::String();
+      }
+    }
+
+    // 2. Sem dispositivo? Tenta abrir o primeiro teclado real que aparecer.
+    if (currentMidiInput == nullptr) {
+      if (tryOpenBestDevice()) {
+        warnedWaiting = false;
+      } else if (!warnedWaiting) {
+        std::cout << "MIDI: nenhum teclado ainda (só 'Through'); aguardando…"
+                  << std::endl;
+        warnedWaiting = true;      // avisa uma vez, não polui o journal
+      }
+    }
+
+    // Dorme ~1s em passos curtos pra encerrar rápido quando running=false.
+    for (int i = 0; i < 10 && running; ++i)
+      std::this_thread::sleep_for(100ms);
+  }
 }
 
 void MidiManager::handleIncomingMidiMessage(juce::MidiInput *source,

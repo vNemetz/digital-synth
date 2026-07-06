@@ -46,7 +46,13 @@ void SynthAudioSource::audioDeviceIOCallbackWithContext(
 
 void SynthAudioSource::audioDeviceAboutToStart (juce::AudioIODevice* device){
   this->sampleRate = device->getCurrentSampleRate();
-    
+
+  // O MidiMessageCollector precisa saber a taxa de amostragem real ANTES de
+  // qualquer removeNextBlockOfMessages — senão ele usa uma taxa-sentinela e o
+  // timing das notas (teclado E navegador/OSC) fica errado.
+  if (collectorToFeed != nullptr)
+    collectorToFeed->reset(this->sampleRate);
+
   // Tell all 4 voices the sample rate
   for (int i = 0; i < NUM_VOICES; ++i) {
     voices[i].setSampleRate(this->sampleRate);
